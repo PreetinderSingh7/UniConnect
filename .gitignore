@@ -1,0 +1,30 @@
+# Logs
+logs
+*.log
+
+# Node modules
+node_modules/
+
+# Build output
+dist/
+build/
+dist-ssr/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS-specific
+Thumbs.db

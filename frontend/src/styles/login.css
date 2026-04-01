@@ -1,0 +1,118 @@
+.login-page { min-height: 100vh; display: flex; background: var(--bg); overflow: hidden; position: relative; }
+
+.login-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 70% 30%, rgba(59,130,246,0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 20% 70%, rgba(6,182,212,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(99,102,241,0.06) 0%, transparent 60%);
+}
+
+.login-left {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 60px 48px; position: relative; z-index: 1;
+}
+.login-brand { max-width: 480px; }
+.login-brand-icon { font-size: 64px; display: block; margin-bottom: 20px; animation: floatBrand 3s ease-in-out infinite; }
+@keyframes floatBrand { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.login-brand h1 {
+  font-size: 44px; font-weight: 900;
+  background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 14px; line-height: 1.1;
+}
+.login-brand p { font-size: 16px; color: var(--text3); line-height: 1.7; margin-bottom: 36px; }
+.login-features { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.feature-pill {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; background: var(--glass);
+  border: 1px solid var(--border); border-radius: var(--radius2);
+  font-size: 13px; font-weight: 500; color: var(--text2);
+  backdrop-filter: blur(10px);
+}
+.feature-pill span { font-size: 17px; }
+
+.login-right {
+  width: 480px; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 40px 48px;
+  background: rgba(13,20,36,0.7);
+  border-left: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  position: relative; z-index: 1;
+  overflow-y: auto;
+}
+.login-form-wrap { width: 100%; }
+.login-form-wrap h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+.login-subtitle { color: var(--text3); font-size: 14px; margin-bottom: 8px; }
+
+.input-group { position: relative; margin-bottom: 18px; }
+.input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; z-index: 1; }
+.input-group .form-input { padding-left: 42px; }
+
+.login-btn {
+  width: 100%; padding: 13px;
+  background: var(--grad); border: none; border-radius: var(--radius2);
+  color: white; font-size: 15px; font-weight: 700;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: all 0.3s; box-shadow: 0 6px 24px rgba(59,130,246,0.3);
+  margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.login-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(59,130,246,0.45); }
+.login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.uni-code-input {
+  background: rgba(59,130,246,0.06) !important;
+  border-color: rgba(59,130,246,0.25) !important;
+  font-family: 'Space Grotesk', monospace !important;
+  font-weight: 700 !important;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 16px !important;
+}
+
+/* ─── OTP Inputs ─────────────────────────────────────────────────────── */
+.otp-wrapper {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 0;
+  width: 100%;
+}
+.otp-input {
+  width: 50px;
+  height: 58px;
+  background: var(--bg2) !important;
+  border: 2px solid var(--border) !important;
+  border-radius: var(--radius2) !important;
+  color: var(--text) !important;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  caret-color: var(--blue);
+}
+.otp-input:focus {
+  border-color: var(--blue) !important;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.2) !important;
+  background: rgba(59,130,246,0.06) !important;
+}
+.otp-input:not(:placeholder-shown) { border-color: var(--border2) !important; }
+
+@media (max-width: 900px) {
+  .login-left { display: none; }
+  .login-right { width: 100%; border-left: none; }
+}
+@media (max-width: 480px) {
+  .login-right { padding: 24px 20px; }
+  .otp-input { width: 42px; height: 50px; font-size: 18px; }
+  .otp-wrapper { gap: 7px; }
+}
+@media (max-width: 360px) {
+  .otp-input { width: 36px; height: 44px; font-size: 16px; }
+  .otp-wrapper { gap: 5px; }
+}

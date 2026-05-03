@@ -4,78 +4,160 @@ import Sidebar from '../../components/Sidebar';
 import Navbar from '../../components/Navbar';
 import { useAuth } from '../../context/AuthContext';
 
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const DAY_COLORS = { Monday:'#7c3aed', Tuesday:'#06b6d4', Wednesday:'#ec4899', Thursday:'#10b981', Friday:'#f59e0b', Saturday:'#6366f1' };
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_COLORS = {
+  Monday: '#3b82f6', Tuesday: '#6366f1', Wednesday: '#8b5cf6',
+  Thursday: '#06b6d4', Friday: '#10b981', Saturday: '#f59e0b',
+};
 
 export default function StudentTimetable() {
-  const { user } = useAuth();
   const [timetables, setTimetables] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedDay, setSelectedDay] = useState(DAYS[new Date().getDay() === 0 ? 0 : new Date().getDay() - 1]);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activeDay, setActiveDay] = useState('Monday');
+  const { user } = useAuth();
+
+  const today = DAYS[new Date().getDay() === 0 ? 0 : new Date().getDay() - 1];
 
   useEffect(() => {
-    api.get(`/timetable?year=${user?.year}&department=${user?.department || ''}`)
-      .then(r => setTimetables(r.data)).catch(() => {});
-  }, [user]);
+    const load = async () => {
+      try {
+        // Route now auto-filters by student's year
+        const { data } = await api.get('/timetable');
+        setTimetables(Array.isArray(data) ? data : []);
+      } catch {}
+      finally { setLoading(false); }
+    };
+    load();
+  }, []);
 
-  const slots = timetables.flatMap(t => t.slots || []).filter(s => s.day === activeDay)
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  // Collect all slots across timetables for the selected day
+  const daySlots = [];
+  for (const tt of timetables) {
+    for (const slot of tt.slots || []) {
+      if (slot.day === selectedDay) {
+        daySlots.push({ ...slot, year: tt.year, department: tt.department, session: tt.session });
+      }
+    }
+  }
+  daySlots.sort((a, b) => a.startTime.localeCompare(b.startTime));
 
-  const todayName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+  // All slots across all days
+  const allSlots = {};
+  for (const day of DAYS) {
+    allSlots[day] = [];
+    for (const tt of timetables) {
+      for (const slot of tt.slots || []) {
+        if (slot.day === day) allSlots[day].push({ ...slot, year: tt.year });
+      }
+    }
+    allSlots[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }
+
+  const nowTime = `${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`;
+  const isCurrentSlot = (slot) => selectedDay === today && nowTime >= slot.startTime && nowTime <= slot.endTime;
 
   return (
     <div className="page-layout">
       <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
       <div className="main-content">
-        <Navbar setMobileOpen={setMobileOpen} />
+        <Navbar title="Timetable" onMenuClick={() => setMobileOpen(true)} />
         <div className="page-body">
-          <div className="section-header">
-            <div><div className="section-title">🗓️ Timetable</div><div className="section-subtitle">Year {user?.year} • {user?.department}</div></div>
+
+          <div className="dash-header">
+            <div className="dash-greeting">Year {user?.year} · {user?.section && `Section ${user.section}`}</div>
+            <div className="dash-name">📅 My Timetable</div>
+            <div className="dash-meta">{user?.department || 'All Departments'}</div>
           </div>
 
-          {timetables.length === 0 ? (
-            <div className="empty-state"><div className="empty-state-icon">🗓️</div><h3>No timetable uploaded yet</h3><p style={{ color: 'var(--text3)', fontSize: 13 }}>Your admin will upload your timetable soon</p></div>
+          {loading ? (
+            <div className="empty-state"><div className="empty-state-icon">⏳</div><p>Loading timetable...</p></div>
+          ) : timetables.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-state-icon">📅</div>
+              <h3>No Timetable Yet</h3>
+              <p style={{ color: 'var(--text3)' }}>Your timetable for Year {user?.year} hasn't been uploaded yet. Check back later.</p>
+            </div>
           ) : (
             <>
               {/* Day tabs */}
-              <div style={{ display: 'flex', gap: 8, marginBottom: 24, overflowX: 'auto', paddingBottom: 4 }}>
-                {DAYS.map(d => (
-                  <button key={d} onClick={() => setActiveDay(d)}
-                    style={{ padding: '9px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13, fontFamily: 'Inter,sans-serif', transition: 'all 0.2s', whiteSpace: 'nowrap', flexShrink: 0,
-                      background: activeDay === d ? DAY_COLORS[d] : 'var(--glass)',
-                      color: activeDay === d ? '#fff' : d === todayName ? DAY_COLORS[d] : 'var(--text3)',
-                      border: d === todayName ? `1px solid ${DAY_COLORS[d]}` : '1px solid transparent',
-                      boxShadow: activeDay === d ? `0 4px 15px ${DAY_COLORS[d]}40` : 'none',
-                    }}>
-                    {d} {d === todayName && '• Today'}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', gap: 6, marginBottom: 24, overflowX: 'auto', paddingBottom: 4 }}>
+                {DAYS.map(day => {
+                  const isToday = day === today;
+                  const slotCount = allSlots[day]?.length || 0;
+                  return (
+                    <button key={day} onClick={() => setSelectedDay(day)}
+                      style={{
+                        padding: '10px 18px', borderRadius: 10, border: '1px solid',
+                        borderColor: selectedDay === day ? DAY_COLORS[day] : 'var(--border)',
+                        background: selectedDay === day ? `${DAY_COLORS[day]}20` : 'var(--glass)',
+                        color: selectedDay === day ? DAY_COLORS[day] : 'var(--text3)',
+                        fontWeight: 700, fontSize: 13, cursor: 'pointer', transition: 'all 0.2s',
+                        whiteSpace: 'nowrap', fontFamily: 'Inter', position: 'relative',
+                      }}>
+                      {isToday && <span style={{ position: 'absolute', top: -4, right: -4, width: 8, height: 8, borderRadius: '50%', background: 'var(--green)' }} />}
+                      {day.slice(0, 3)}
+                      {slotCount > 0 && <span style={{ marginLeft: 6, background: selectedDay === day ? DAY_COLORS[day] : 'var(--border)', color: selectedDay === day ? '#fff' : 'var(--text3)', borderRadius: 10, padding: '1px 6px', fontSize: 10 }}>{slotCount}</span>}
+                    </button>
+                  );
+                })}
               </div>
 
-              {slots.length === 0 ? (
-                <div className="empty-state"><div className="empty-state-icon">😴</div><h3>No classes on {activeDay}</h3></div>
+              {/* Slots for selected day */}
+              {daySlots.length === 0 ? (
+                <div className="empty-state" style={{ padding: '40px 24px' }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>🎉</div>
+                  <h3>No classes on {selectedDay}</h3>
+                  <p style={{ color: 'var(--text3)' }}>{selectedDay === today ? "Enjoy your free day!" : "Free day!"}</p>
+                </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {slots.map((s, i) => (
-                    <div key={i} className="card" style={{ padding: 20, borderLeft: `4px solid ${DAY_COLORS[activeDay]}`, display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-                      <div style={{ textAlign: 'center', minWidth: 80 }}>
-                        <div style={{ fontSize: 15, fontWeight: 800, color: DAY_COLORS[activeDay], fontFamily: 'Space Grotesk' }}>{s.startTime}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text3)', margin: '2px 0' }}>to</div>
-                        <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text2)', fontFamily: 'Space Grotesk' }}>{s.endTime}</div>
-                      </div>
-                      <div style={{ width: 1, height: 50, background: 'var(--border)', flexShrink: 0 }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>{s.subject}</div>
-                        <div style={{ fontSize: 13, color: 'var(--text3)' }}>
-                          {s.teacherName && <span>👨‍🏫 {s.teacherName}</span>}
-                          {s.room && <span style={{ marginLeft: 12 }}>🚪 {s.room}</span>}
+                  {daySlots.map((slot, i) => {
+                    const isNow = isCurrentSlot(slot);
+                    const color = DAY_COLORS[selectedDay];
+                    return (
+                      <div key={i} style={{
+                        background: isNow ? `${color}18` : 'var(--card)',
+                        border: `1px solid ${isNow ? color : 'var(--border)'}`,
+                        borderRadius: 14, padding: '18px 20px',
+                        display: 'flex', gap: 16, alignItems: 'center',
+                        transition: 'all 0.2s',
+                        boxShadow: isNow ? `0 0 20px ${color}30` : 'none',
+                      }}>
+                        {/* Time block */}
+                        <div style={{ width: 72, flexShrink: 0, textAlign: 'center' }}>
+                          <div style={{ fontFamily: 'Space Grotesk', fontWeight: 900, fontSize: 14, color: isNow ? color : 'var(--text)' }}>{slot.startTime}</div>
+                          <div style={{ width: 1, height: 16, background: 'var(--border)', margin: '4px auto' }} />
+                          <div style={{ fontFamily: 'Space Grotesk', fontSize: 13, color: 'var(--text3)' }}>{slot.endTime}</div>
+                          {isNow && (
+                            <div style={{ marginTop: 4, padding: '2px 6px', background: color, color: '#fff', borderRadius: 6, fontSize: 9, fontWeight: 700 }}>NOW</div>
+                          )}
+                        </div>
+
+                        {/* Divider */}
+                        <div style={{ width: 3, height: 60, borderRadius: 3, background: isNow ? color : 'var(--border)', flexShrink: 0 }} />
+
+                        {/* Content */}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4, color: isNow ? color : 'var(--text)' }}>{slot.subject}</div>
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            {slot.teacherName && <span style={{ fontSize: 12, color: 'var(--text3)' }}>👨‍🏫 {slot.teacherName}</span>}
+                            {slot.room && <span style={{ fontSize: 12, color: 'var(--text3)' }}>🚪 Room {slot.room}</span>}
+                          </div>
+                        </div>
+
+                        {/* Duration */}
+                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                          {(() => {
+                            const [sh, sm] = slot.startTime.split(':').map(Number);
+                            const [eh, em] = slot.endTime.split(':').map(Number);
+                            const mins = (eh * 60 + em) - (sh * 60 + sm);
+                            return <div style={{ fontSize: 13, color: 'var(--text3)' }}>{mins} min</div>;
+                          })()}
                         </div>
                       </div>
-                      {activeDay === todayName && (
-                        <span className="badge badge-green" style={{ fontSize: 11 }}>Today</span>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>

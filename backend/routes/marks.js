@@ -3,106 +3,173 @@ const router = express.Router();
 const Marks = require('../models/Marks');
 const Classroom = require('../models/Classroom');
 const User = require('../models/User');
-const { protect } = require('../middleware/auth');
+const { protect, teacherOnly } = require('../middleware/auth');
 
-// GET /api/marks/:classroomId
-router.get('/:classroomId', protect, async (req, res) => {
+// ── CRITICAL: /student/me MUST be before /:classroomId ──
+router.get('/student/me', protect, async (req, res) => {
   try {
-    if (req.params.classroomId === 'student') {
-      // Handle /api/marks/student/me route collision
-      return res.status(400).json({ message: 'Use /api/marks/student/me' });
-    }
-
-    const classroom = await Classroom.findById(req.params.classroomId).populate('subject', 'name code');
-    if (!classroom) return res.status(404).json({ message: 'Classroom not found' });
-
-    // Step 1: Try classroom.students array
-    let studentIds = (classroom.students || []).map(id => String(id));
-
-    // Step 2: Fallback — find users whose enrolledClassrooms includes this
-    if (!studentIds.length) {
-      const byEnrolled = await User.find({ enrolledClassrooms: classroom._id, isActive: true });
-      studentIds = byEnrolled.map(s => String(s._id));
-      if (byEnrolled.length) {
-        classroom.students = byEnrolled.map(s => s._id);
-        await classroom.save();
-        console.log(`[marks] Synced ${byEnrolled.length} students into classroom ${classroom._id}`);
-      }
-    }
-
-    // Step 3: Fallback — find by year + section
-    if (!studentIds.length) {
-      const sectionQuery = {
-        universityCode: classroom.universityCode,
-        role: 'student',
-        year: classroom.year,
-        isActive: true,
-      };
-      if (classroom.section && classroom.section !== 'General') {
-        sectionQuery.section = classroom.section;
-      }
-      const byYearSection = await User.find(sectionQuery);
-      studentIds = byYearSection.map(s => String(s._id));
-      console.log(`[marks] Year+Section fallback found ${byYearSection.length} students`);
-    }
-
-    if (!studentIds.length) {
-      return res.json({ students: [], classroom, message: 'No students enrolled in this classroom yet' });
-    }
-
-    const students = await User.find({ _id: { $in: studentIds }, isActive: true })
-      .select('name rollNumber section year email');
-
-    const marksRecords = await Marks.find({ classroom: req.params.classroomId });
-
-    const result = students.map(s => {
-      const m = marksRecords.find(mk => String(mk.student) === String(s._id));
-      return {
-        student: s,
-        marks: m
-          ? { st1: m.st1, st2: m.st2, st3: m.st3, endTerm: m.endTerm, _id: m._id }
-          : { st1: 0, st2: 0, st3: 0, endTerm: 0 },
-      };
+    const marks = await Marks.find({
+      student: req.user._id,
+      universityCode: req.user.universityCode,
+    }).populate({
+      path: 'classroom',
+      populate: [
+        { path: 'subject', select: 'name code' },
+        { path: 'teacher', select: 'name' }
+      ]
     });
-
-    res.json({ students: result, classroom });
-  } catch (e) {
-    console.error('[marks] Error:', e.message);
-    res.status(500).json({ message: e.message });
-  }
-});
-
-// PUT /api/marks/:classroomId/student/:studentId
-router.put('/:classroomId/student/:studentId', protect, async (req, res) => {
-  try {
-    const { st1, st2, st3, endTerm } = req.body;
-    const classroom = await Classroom.findById(req.params.classroomId);
-    if (!classroom) return res.status(404).json({ message: 'Classroom not found' });
-
-    const marks = await Marks.findOneAndUpdate(
-      { classroom: req.params.classroomId, student: req.params.studentId },
-      {
-        $set: {
-          st1: Number(st1) || 0,
-          st2: Number(st2) || 0,
-          st3: Number(st3) || 0,
-          endTerm: Number(endTerm) || 0,
-          universityCode: classroom.universityCode,
-        },
-      },
-      { upsert: true, new: true }
-    );
     res.json(marks);
   } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-// GET /api/marks/student/me
-router.get('/student/me', protect, async (req, res) => {
+// ── GET marks for a classroom (teacher/admin sees all, student sees own) ──
+router.get('/:classroomId', protect, async (req, res) => {
   try {
-    const records = await Marks.find({ student: req.user._id })
-      .populate({ path: 'classroom', populate: { path: 'subject', select: 'name code' } });
-    res.json(records);
-  } catch (e) { res.status(500).json({ message: e.message }); }
+    const { classroomId } = req.params;
+
+    const classroom = await Classroom.findById(classroomId)
+      .populate('subject', 'name code');
+
+    if (!classroom) return res.status(404).json({ message: 'Classroom not found' });
+
+    const userId = String(req.user._id);
+    const isTeacher = String(classroom.teacher) === userId;
+    const isAdmin = req.user.role === 'admin';
+    const isStudent = req.user.role === 'student';
+
+    if (!isTeacher && !isAdmin && !isStudent) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    // Student: only their own marks
+    if (isStudent) {
+      const marks = await Marks.find({
+        classroom: classroomId,
+        student: req.user._id,
+        universityCode: req.user.universityCode,
+      }).populate('student', 'name rollNumber avatar');
+      return res.json(marks);
+    }
+
+    // Teacher/Admin: get ALL students for this classroom with 3-level fallback
+    let students = [];
+
+    // Level 1: classroom.students field (repopulate fresh)
+    const freshClassroom = await Classroom.findById(classroomId)
+      .populate('students', 'name rollNumber email year section avatar');
+
+    if (freshClassroom.students && freshClassroom.students.length > 0) {
+      students = freshClassroom.students;
+    }
+
+    // Level 2: enrolledClassrooms field
+    if (students.length === 0) {
+      students = await User.find({
+        enrolledClassrooms: classroomId,
+        role: 'student',
+        universityCode: req.user.universityCode,
+        isActive: true,
+      }).select('name rollNumber email year section avatar');
+    }
+
+    // Level 3: year + section match
+    if (students.length === 0) {
+      const q = {
+        role: 'student',
+        universityCode: req.user.universityCode,
+        year: classroom.year,
+        isActive: true,
+      };
+      if (classroom.section && classroom.section !== 'General') q.section = classroom.section;
+      students = await User.find(q).select('name rollNumber email year section avatar');
+    }
+
+    // If we found students via fallback, update classroom
+    if (students.length > 0 && (!freshClassroom.students || freshClassroom.students.length === 0)) {
+      await Classroom.findByIdAndUpdate(classroomId, {
+        $set: { students: students.map(s => s._id) }
+      });
+      // Also update each student's enrolledClassrooms
+      for (const s of students) {
+        await User.findByIdAndUpdate(s._id, {
+          $addToSet: { enrolledClassrooms: classroomId }
+        });
+      }
+    }
+
+    // Build result merging existing marks + empty rows
+    const existingMarks = await Marks.find({
+      classroom: classroomId,
+      universityCode: req.user.universityCode,
+    }).populate('student', 'name rollNumber email year section avatar');
+
+    const marksMap = {};
+    for (const m of existingMarks) {
+      const sid = String(m.student?._id || m.student);
+      marksMap[sid] = m;
+    }
+
+    const result = [];
+    for (const student of students) {
+      const sid = String(student._id);
+      if (marksMap[sid]) {
+        result.push(marksMap[sid]);
+      } else {
+        // Return synthetic empty row — do NOT save to DB yet
+        result.push({
+          _id: null,
+          classroom: classroomId,
+          student: student,
+          st1: null,
+          st2: null,
+          st3: null,
+          endTerm: null,
+          universityCode: req.user.universityCode,
+        });
+      }
+    }
+
+    res.json(result);
+  } catch (e) {
+    console.error('Marks GET error:', e.message, e.stack);
+    res.status(500).json({ message: e.message });
+  }
+});
+
+// ── PUT marks for a specific student ──
+router.put('/:classroomId/student/:studentId', protect, teacherOnly, async (req, res) => {
+  try {
+    const { classroomId, studentId } = req.params;
+    const { st1, st2, st3, endTerm } = req.body;
+
+    const classroom = await Classroom.findById(classroomId);
+    if (!classroom) return res.status(404).json({ message: 'Classroom not found' });
+
+    const isTeacher = String(classroom.teacher) === String(req.user._id);
+    const isAdmin = req.user.role === 'admin';
+    if (!isTeacher && !isAdmin) return res.status(403).json({ message: 'Not authorized' });
+
+    const updateData = {
+      classroom: classroomId,
+      student: studentId,
+      universityCode: req.user.universityCode,
+    };
+    if (st1 !== undefined && st1 !== '') updateData.st1 = Number(st1);
+    if (st2 !== undefined && st2 !== '') updateData.st2 = Number(st2);
+    if (st3 !== undefined && st3 !== '') updateData.st3 = Number(st3);
+    if (endTerm !== undefined && endTerm !== '') updateData.endTerm = Number(endTerm);
+
+    const marks = await Marks.findOneAndUpdate(
+      { classroom: classroomId, student: studentId, universityCode: req.user.universityCode },
+      updateData,
+      { upsert: true, new: true }
+    ).populate('student', 'name rollNumber email avatar');
+
+    res.json(marks);
+  } catch (e) {
+    console.error('Marks PUT error:', e.message);
+    res.status(500).json({ message: e.message });
+  }
 });
 
 module.exports = router;

@@ -1,0 +1,369 @@
+/* ─── Hostel Panel Styles ─────────────────────────────────────────── */
+
+/* Hostel Cards */
+.hostel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.hostel-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.hostel-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--grad);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.hostel-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+}
+
+.hostel-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hostel-type-boys { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+.hostel-type-girls { background: rgba(236,72,153,0.15); color: #f472b6; border: 1px solid rgba(236,72,153,0.2); }
+.hostel-type-mixed { background: rgba(99,102,241,0.15); color: var(--purple2); border: 1px solid rgba(99,102,241,0.2); }
+
+.hostel-name {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 12px 0 6px;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.hostel-fee {
+  font-size: 24px;
+  font-weight: 900;
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hostel-fee-label {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 2px;
+}
+
+.hostel-stats-row {
+  display: flex;
+  gap: 16px;
+  margin: 16px 0;
+  padding: 14px;
+  background: var(--glass);
+  border-radius: var(--radius2);
+  border: 1px solid var(--border);
+}
+
+.hostel-stat-item {
+  flex: 1;
+  text-align: center;
+}
+
+.hostel-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text);
+  display: block;
+}
+
+.hostel-stat-lab {
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+.facilities-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.facility-tag {
+  padding: 3px 10px;
+  background: var(--glass2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  color: var(--text2);
+}
+
+/* Gate Pass */
+.gatepass-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: all 0.2s;
+  margin-bottom: 12px;
+}
+
+.gatepass-card:hover { border-color: var(--border2); }
+
+.gatepass-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.gatepass-number {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+  letter-spacing: 1px;
+}
+
+.gatepass-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.gatepass-info-item label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text3);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.gatepass-info-item span {
+  font-size: 13px;
+  color: var(--text2);
+  font-weight: 500;
+}
+
+.gatepass-reason {
+  padding: 10px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius3);
+  font-size: 13px;
+  color: var(--text2);
+  margin: 10px 0;
+  line-height: 1.5;
+}
+
+/* Receipt */
+.receipt-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.receipt-header {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(6,182,212,0.05));
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.receipt-number {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--blue);
+  letter-spacing: 1px;
+}
+
+.receipt-amount {
+  font-size: 22px;
+  font-weight: 900;
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--green);
+}
+
+.receipt-body { padding: 16px 20px; }
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 13px;
+}
+
+.receipt-row:last-child { border-bottom: none; }
+.receipt-row .label { color: var(--text3); }
+.receipt-row .value { color: var(--text2); font-weight: 600; }
+
+/* Summary / AI Panel */
+.summary-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.summary-header {
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(59,130,246,0.05));
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summary-content {
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text2);
+  white-space: pre-wrap;
+}
+
+.alert-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius2);
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  animation: slideUp 0.3s ease;
+}
+
+.alert-banner.high {
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.25);
+  color: #fca5a5;
+}
+
+.alert-banner.medium {
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25);
+  color: #fcd34d;
+}
+
+.alert-banner.low {
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.25);
+  color: #6ee7b7;
+}
+
+/* Application card */
+.application-status-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  text-align: center;
+}
+
+.application-status-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 16px;
+}
+
+.status-pending { background: rgba(245,158,11,0.15); }
+.status-approved { background: rgba(16,185,129,0.15); }
+.status-rejected { background: rgba(239,68,68,0.15); }
+
+/* Warden dashboard */
+.warden-hostel-banner {
+  background: linear-gradient(135deg, var(--bg2), var(--bg3));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.warden-hostel-banner::after {
+  content: '🏠';
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 80px;
+  opacity: 0.08;
+}
+
+.warden-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius2);
+  padding: 4px;
+  margin-bottom: 24px;
+}
+
+.warden-tab {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: var(--radius3);
+  border: none;
+  background: transparent;
+  color: var(--text3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+}
+
+.warden-tab.active {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hostel-grid { grid-template-columns: 1fr; }
+  .gatepass-info-grid { grid-template-columns: 1fr; }
+  .warden-hostel-banner { flex-direction: column; text-align: center; gap: 16px; }
+  .warden-tabs { flex-wrap: wrap; }
+}

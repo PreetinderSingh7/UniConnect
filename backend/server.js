@@ -23,9 +23,15 @@ app.use('/api/ai', require('./routes/ai'));
 app.use('/api/placement', require('./routes/placement'));
 app.use('/api/timetable', require('./routes/timetable'));
 app.use('/api/profile', require('./routes/profile'));
+app.use('/api/hostel', require('./routes/hostel'));
+app.use('/api/gatepass', require('./routes/gatepass'));
+app.use('/api/summary', require('./routes/summary'));
 
 app.get('/api/health', (req, res) => res.json({ status: 'OK', time: new Date() }));
-app.use((err, req, res, next) => { console.error(err.stack); res.status(500).json({ message: 'Server Error' }); });
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ message: 'Server Error' });
+});
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 UniConnect running → http://localhost:${PORT}`));

@@ -28,4 +28,16 @@ const teacherOnly = (req, res, next) => {
   next();
 };
 
-module.exports = { protect, adminOnly, teacherOnly };
+const wardenOnly = (req, res, next) => {
+  if (req.user.role !== 'warden' && req.user.role !== 'admin')
+    return res.status(403).json({ message: 'Warden access only' });
+  next();
+};
+
+const adminOrWarden = (req, res, next) => {
+  if (req.user.role !== 'admin' && req.user.role !== 'warden')
+    return res.status(403).json({ message: 'Admin or Warden access only' });
+  next();
+};
+
+module.exports = { protect, adminOnly, teacherOnly, wardenOnly, adminOrWarden };

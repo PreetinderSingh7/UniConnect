@@ -6,6 +6,7 @@ const superadminLinks = [
   { to: '/superadmin', icon: '🌐', label: 'Platform Overview', end: true },
   { to: '/profile', icon: '👤', label: 'Profile' },
 ];
+
 const adminLinks = [
   { to: '/admin', icon: '⬡', label: 'Dashboard', end: true },
   { to: '/admin/students', icon: '👥', label: 'Students' },
@@ -14,31 +15,55 @@ const adminLinks = [
   { to: '/admin/classrooms', icon: '🏛️', label: 'Classrooms' },
   { to: '/admin/placements', icon: '💼', label: 'Placements' },
   { to: '/admin/timetable', icon: '📅', label: 'Timetable' },
+  { to: '/admin/hostel', icon: '🏠', label: 'Hostel' },
   { to: '/profile', icon: '👤', label: 'Profile' },
 ];
+
 const studentLinks = [
   { to: '/student', icon: '⬡', label: 'Dashboard', end: true },
+  { to: '/student/summary', icon: '🧠', label: 'AI Summary' },
   { to: '/student/groups', icon: '💬', label: 'My Groups' },
   { to: '/student/attendance', icon: '📅', label: 'Attendance' },
   { to: '/student/marks', icon: '📊', label: 'Marks' },
   { to: '/student/timetable', icon: '🗓️', label: 'Timetable' },
   { to: '/student/placement', icon: '💼', label: 'Placements' },
+  { to: '/student/hostel', icon: '🏠', label: 'Hostel' },
   { to: '/student/ai', icon: '🤖', label: 'AI Assistant' },
   { to: '/profile', icon: '👤', label: 'Profile' },
 ];
+
 const teacherLinks = [
   { to: '/teacher', icon: '⬡', label: 'Dashboard', end: true },
   { to: '/teacher/assignments', icon: '📝', label: 'Assignments' },
   { to: '/profile', icon: '👤', label: 'Profile' },
 ];
 
-const LINKS = { superadmin: superadminLinks, admin: adminLinks, student: studentLinks, teacher: teacherLinks };
+const wardenLinks = [
+  { to: '/warden', icon: '⬡', label: 'Dashboard', end: true },
+  { to: '/profile', icon: '👤', label: 'Profile' },
+];
+
+const LINKS = {
+  superadmin: superadminLinks,
+  admin: adminLinks,
+  student: studentLinks,
+  teacher: teacherLinks,
+  warden: wardenLinks,
+};
 
 export default function Sidebar({ mobileOpen, setMobileOpen }) {
   const { user, university, logout } = useAuth();
   const navigate = useNavigate();
   if (!user) return null;
   const links = LINKS[user.role] || [];
+
+  const roleLabel = {
+    superadmin: 'Super Admin',
+    admin: 'Admin',
+    teacher: 'Teacher',
+    student: 'Student',
+    warden: 'Hostel Warden',
+  }[user.role] || user.role;
 
   return (
     <>
@@ -48,7 +73,11 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
           <div className="logo-icon">🎓</div>
           <div className="logo-text">
             <span className="logo-name">UniConnect</span>
-            <span className="logo-uni">{university?.name || (user.role === 'superadmin' ? 'Platform Admin' : 'University')}</span>
+            <span className="logo-uni">
+              {user.role === 'warden' ? 'Hostel Management' :
+               user.role === 'superadmin' ? 'Platform Admin' :
+               university?.name || 'University'}
+            </span>
           </div>
         </div>
 
@@ -60,15 +89,19 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
           </div>
           <div className="user-info">
             <p className="user-name">{user.name}</p>
-            <p className="user-role">{user.role.charAt(0).toUpperCase() + user.role.slice(1)}</p>
+            <p className="user-role">{roleLabel}</p>
           </div>
         </div>
 
         <nav className="sidebar-nav">
           {links.map(link => (
-            <NavLink key={link.to} to={link.to} end={link.end}
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
               className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}
-              onClick={() => setMobileOpen(false)}>
+              onClick={() => setMobileOpen(false)}
+            >
               <span className="nav-icon">{link.icon}</span>
               <span>{link.label}</span>
             </NavLink>
@@ -76,7 +109,11 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="uni-code-badge">{university?.code || 'SUPER'}</div>
+          <div className="uni-code-badge">
+            {user.role === 'warden' ? '🏠 WARDEN' :
+             user.role === 'superadmin' ? 'SUPER' :
+             university?.code || 'UNI'}
+          </div>
           <button className="logout-btn" onClick={() => { logout(); navigate('/login'); }}>
             <span>⏻</span> Logout
           </button>

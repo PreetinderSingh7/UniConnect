@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "UniConnect",
+    "slug": "uniconnect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d0d2b"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.uniconnect.app" },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0d0d2b"
+      },
+      "package": "com.uniconnect.app"
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": ["expo-font"]
+  }
+}

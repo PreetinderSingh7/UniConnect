@@ -7,11 +7,12 @@ const attendanceSchema = new mongoose.Schema({
   status: { type: String, enum: ['present', 'absent', 'late'], default: 'absent' },
   markedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   universityCode: { type: String, default: '' },
+  markedAt: { type: Date },           // exact time attendance was marked
+  classStartTime: { type: String },   // e.g. "12:50"
+  classEndTime: { type: String },     // e.g. "13:40"
+  timetableSlot: { type: String },    // e.g. "IP - Monday 12:50-13:40"
 }, { timestamps: true });
 
-// Correct compound index — no studentId, no subjectId
 attendanceSchema.index({ classroom: 1, student: 1, date: 1 }, { unique: true });
 
 module.exports = mongoose.model('Attendance', attendanceSchema);
-
-// db.attendances.dropIndex("studentId_1_subjectId_1_date_1")

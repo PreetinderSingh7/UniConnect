@@ -11,7 +11,7 @@ const teacherHasAccess = (user, classroom) => {
     (user.assignedClassrooms || []).some(id => String(id) === String(classroom._id));
 };
 
-// GET /api/attendance/:classroomId?date=YYYY-MM-DD
+// GET attendance for a classroom/date — sorted by roll number
 router.get('/:classroomId', protect, async (req, res) => {
   try {
     const { date } = req.query;
@@ -22,95 +22,100 @@ router.get('/:classroomId', protect, async (req, res) => {
       const end = new Date(d); end.setHours(23, 59, 59, 999);
       query.date = { $gte: d, $lte: end };
     }
-    const records = await Attendance.find(query).populate('student', 'name rollNumber section year');
+    const records = await Attendance.find(query)
+      .populate('student', 'name rollNumber section year avatar')
+      .sort({ 'student.rollNumber': 1 });
+
+    // Sort by roll number after population
+    records.sort((a, b) => {
+      const ra = a.student?.rollNumber || '';
+      const rb = b.student?.rollNumber || '';
+      return ra.localeCompare(rb, undefined, { numeric: true });
+    });
+
     res.json(records);
   } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-// POST /api/attendance/:classroomId — batch save { date, records: [{studentId, status}] }
+// POST batch attendance with time recording
 router.post('/:classroomId', protect, async (req, res) => {
   try {
     const { classroomId } = req.params;
-    const { date, records } = req.body;
+    const { date, records, classStartTime, classEndTime, timetableSlot } = req.body;
 
     if (!date || !records || !Array.isArray(records)) {
-      return res.status(400).json({ message: 'date and records[] are required' });
+      return res.status(400).json({ message: 'date and records[] required' });
     }
 
     const classroom = await Classroom.findById(classroomId);
     if (!classroom) return res.status(404).json({ message: 'Classroom not found' });
     if (!teacherHasAccess(req.user, classroom)) {
-      return res.status(403).json({ message: 'Not authorized for this classroom' });
+      return res.status(403).json({ message: 'Not authorized' });
     }
 
     const attendanceDate = new Date(date);
     attendanceDate.setHours(0, 0, 0, 0);
 
-    // Use sequential saves to avoid the old compound index conflict
     const results = [];
     for (const r of records) {
       if (!r.studentId) continue;
       try {
+        const updateData = {
+          $set: {
+            status: r.status || 'absent',
+            markedBy: req.user._id,
+            universityCode: classroom.universityCode,
+            markedAt: new Date(),
+          },
+        };
+        // Store timetable slot info if provided
+        if (classStartTime) updateData.$set.classStartTime = classStartTime;
+        if (classEndTime) updateData.$set.classEndTime = classEndTime;
+        if (timetableSlot) updateData.$set.timetableSlot = timetableSlot;
+
         const saved = await Attendance.findOneAndUpdate(
-          {
-            classroom: classroomId,
-            student: r.studentId,
-            date: attendanceDate,
-          },
-          {
-            $set: {
-              status: r.status || 'absent',
-              markedBy: req.user._id,
-              universityCode: classroom.universityCode,
-            },
-          },
+          { classroom: classroomId, student: r.studentId, date: attendanceDate },
+          updateData,
           { upsert: true, new: true, setDefaultsOnInsert: true }
         );
         results.push(saved);
-      } catch (innerErr) {
-        console.error(`Attendance save error for student ${r.studentId}:`, innerErr.message);
-        // Continue saving others even if one fails
-      }
+      } catch (err) { console.error(`Attendance error for ${r.studentId}:`, err.message); }
     }
 
-    res.json({ message: 'Attendance saved successfully', count: results.length });
-  } catch (e) {
-    console.error('Attendance batch error:', e.message);
-    res.status(500).json({ message: 'Failed to save: ' + e.message });
-  }
+    res.json({ message: `Attendance saved for ${results.length} students`, count: results.length, markedAt: new Date().toISOString() });
+  } catch (e) { console.error('Attendance error:', e); res.status(500).json({ message: e.message }); }
 });
 
-// GET /api/attendance/:classroomId/summary
+// GET summary — sorted by roll number
 router.get('/:classroomId/summary', protect, async (req, res) => {
   try {
     const classroom = await Classroom.findById(req.params.classroomId);
     if (!classroom) return res.status(404).json({ message: 'Not found' });
 
-    let studentIds = (classroom.students || []);
+    let studentIds = classroom.students || [];
     if (!studentIds.length) {
       const fallback = await User.find({ enrolledClassrooms: classroom._id, isActive: true });
       studentIds = fallback.map(s => s._id);
-      if (fallback.length) {
-        classroom.students = fallback.map(s => s._id);
-        await classroom.save();
-      }
+      if (fallback.length) { classroom.students = fallback.map(s => s._id); await classroom.save(); }
     }
-    // Also try year+section match
     if (!studentIds.length) {
-      const byYearSection = await User.find({
-        universityCode: classroom.universityCode, role: 'student',
-        year: classroom.year,
-        ...(classroom.section && classroom.section !== 'General' ? { section: classroom.section } : {}),
-        isActive: true,
+      const byYS = await User.find({
+        universityCode: classroom.universityCode, role: 'student', year: classroom.year,
+        ...(classroom.section && classroom.section !== 'General' ? { section: classroom.section } : {}), isActive: true,
       });
-      studentIds = byYearSection.map(s => s._id);
+      studentIds = byYS.map(s => s._id);
     }
 
-    const students = await User.find({ _id: { $in: studentIds } }).select('name rollNumber section year');
+    // Sort students by roll number
+    const students = await User.find({ _id: { $in: studentIds } })
+      .select('name rollNumber section year avatar');
+    students.sort((a, b) => (a.rollNumber || '').localeCompare(b.rollNumber || '', undefined, { numeric: true }));
+
     const summary = await Promise.all(students.map(async s => {
       const total = await Attendance.countDocuments({ student: s._id, classroom: req.params.classroomId });
       const present = await Attendance.countDocuments({ student: s._id, classroom: req.params.classroomId, status: 'present' });
-      return { student: s, total, present, percentage: total > 0 ? ((present / total) * 100).toFixed(1) : 0 };
+      const late = await Attendance.countDocuments({ student: s._id, classroom: req.params.classroomId, status: 'late' });
+      return { student: s, total, present, late, absent: total - present - late, percentage: total > 0 ? ((present / total) * 100).toFixed(1) : 0 };
     }));
     res.json(summary);
   } catch (e) { res.status(500).json({ message: e.message }); }

@@ -523,7 +523,7 @@ export default function StudentHostel() {
       </div>
 
       {/* ── APPLY MODAL ── */}
-      {showApplyModal && selectedHostel && (
+      {/* {showApplyModal && selectedHostel && (
         <div className="modal-overlay" onClick={() => setShowApplyModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
@@ -563,7 +563,89 @@ export default function StudentHostel() {
             </div>
           </div>
         </div>
-      )}
+      )} */}
+      {showApplyModal && selectedHostel && (
+  <div className="modal-overlay" onClick={() => setShowApplyModal(false)}>
+    <div className="modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
+      <div className="modal-header">
+        <div className="modal-title">🏠 Apply — {selectedHostel.name}</div>
+        <button className="modal-close" onClick={() => setShowApplyModal(false)}>✕</button>
+      </div>
+
+      <div style={{ padding: '12px 16px', background: 'var(--glass)', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ fontSize: 20, fontWeight: 900, color: 'var(--green)' }}>₹{selectedHostel.monthlyFee?.toLocaleString()}<span style={{ fontSize: 13, color: 'var(--text3)' }}>/month</span></div>
+        <div style={{ fontSize: 13, color: 'var(--text3)' }}>Security: ₹{selectedHostel.securityDeposit?.toLocaleString() || 0} · {selectedHostel.type}</div>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">Room Preference</label>
+        <select className="form-select" value={applyForm.roomPreference} onChange={e => setApplyForm(p => ({ ...p, roomPreference: e.target.value }))}>
+          <option value="single">Single</option><option value="double">Double</option>
+          <option value="triple">Triple</option><option value="quad">Quad (4-sharing)</option>
+        </select>
+      </div>
+
+      <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--yellow)', marginBottom: 4 }}>⚠️ Parent/Guardian Details Required</div>
+        <div style={{ fontSize: 12, color: 'var(--text3)' }}>Your parent will receive gate pass approval emails. Their photo will be used to verify their identity.</div>
+      </div>
+
+      <div className="form-grid">
+        <div className="form-group">
+          <label className="form-label">Parent/Guardian Name *</label>
+          <input className="form-input" placeholder="Full name" value={applyForm.parentName || ''} onChange={e => setApplyForm(p => ({ ...p, parentName: e.target.value }))} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Parent Email *</label>
+          <input type="email" className="form-input" placeholder="parent@email.com" value={applyForm.parentEmail || ''} onChange={e => setApplyForm(p => ({ ...p, parentEmail: e.target.value }))} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Parent Phone *</label>
+          <input className="form-input" value={applyForm.parentPhone || ''} onChange={e => setApplyForm(p => ({ ...p, parentPhone: e.target.value }))} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Emergency Contact</label>
+          <input className="form-input" value={applyForm.emergencyContact || ''} onChange={e => setApplyForm(p => ({ ...p, emergencyContact: e.target.value }))} />
+        </div>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">Parent Photo * (for gate pass verification)</label>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <input type="file" accept="image/*" style={{ display: 'none' }} id="parent-photo-input"
+            onChange={e => {
+              const f = e.target.files[0];
+              if (f) {
+                const r = new FileReader();
+                r.onload = ev => setApplyForm(p => ({ ...p, parentPhoto: ev.target.result }));
+                r.readAsDataURL(f);
+              }
+            }} />
+          <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => document.getElementById('parent-photo-input').click()}>
+            {applyForm.parentPhoto ? '✅ Photo Selected' : '📷 Upload Parent Photo'}
+          </button>
+          {applyForm.parentPhoto && (
+            <img src={applyForm.parentPhoto} alt="parent" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', border: '2px solid var(--green)' }} />
+          )}
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>This photo is used by the warden to verify your parent's identity when approving gate passes.</div>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">Medical Info (optional)</label>
+        <textarea className="form-textarea" rows={2} value={applyForm.medicalInfo} onChange={e => setApplyForm(p => ({ ...p, medicalInfo: e.target.value }))} />
+      </div>
+
+      <div style={{ display: 'flex', gap: 12 }}>
+        <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowApplyModal(false)}>Cancel</button>
+        <button className="btn btn-primary" style={{ flex: 1 }} onClick={submitApplication}
+          disabled={applying || !applyForm.parentEmail || !applyForm.parentName || !applyForm.parentPhone || !applyForm.parentPhoto}>
+          {applying ? 'Submitting...' : '✅ Submit Application'}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
       {/* ── GATE PASS MODAL ── */}
       {showGPModal && (

@@ -8,8 +8,14 @@ const hostelApplicationSchema = new mongoose.Schema({
   roomNumber: { type: String, default: '' },
   status: {
     type: String,
-    enum: ['pending', 'approved', 'rejected', 'checkedout', 'checkout_requested'],
-    default: 'pending'
+    enum: [
+      'pending',
+      'approved',
+      'rejected',
+      'checkedout',
+      'checkout_requested',
+    ],
+    default: 'pending',
   },
   appliedDate: { type: Date, default: Date.now },
   approvedDate: { type: Date },
@@ -19,6 +25,12 @@ const hostelApplicationSchema = new mongoose.Schema({
   rejectionReason: { type: String, default: '' },
   emergencyContact: { type: String, default: '' },
   emergencyPhone: { type: String, default: '' },
+  // Parent verification fields
+  parentEmail: { type: String, default: '' },
+  parentName: { type: String, default: '' },
+  parentPhone: { type: String, default: '' },
+  parentPhoto: { type: String, default: '' }, // base64 photo of parent
+  parentPhotoVerified: { type: Boolean, default: false },
   medicalInfo: { type: String, default: '' },
   session: { type: String, default: '' },
   remarks: { type: String, default: '' },

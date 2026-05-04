@@ -28,7 +28,9 @@ import TeacherAttendance from './pages/teacher/TeacherAttendance';
 import TeacherAssignments from './pages/teacher/TeacherAssignments';
 import TeacherClassroom from './pages/teacher/TeacherClassroom';
 import WardenDashboard from './pages/warden/WardenDashboard';
+import ParentVerify from './pages/ParentVerify';
 
+// Add inside <Routes>:
 const PR = ({ role, children }) => <ProtectedRoute role={role}>{children}</ProtectedRoute>;
 
 export default function App() {
@@ -74,6 +76,9 @@ export default function App() {
 
           {/* Warden */}
           <Route path="/warden" element={<PR role="warden"><WardenDashboard /></PR>} />
+
+          <Route path="/parent-verify" element={<ParentVerify />} />
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>

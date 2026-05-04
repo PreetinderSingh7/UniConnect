@@ -39,6 +39,9 @@ export default function WardenDashboard() {
   const [complaintNote, setComplaintNote] = useState('');
   const [complaintStatus, setComplaintStatus] = useState('in_progress');
   const { user } = useAuth();
+  const [roomSearch, setRoomSearch] = useState('');
+const [selectedRoom, setSelectedRoom] = useState(null);
+const [showRoomDetailModal, setShowRoomDetailModal] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -351,7 +354,7 @@ export default function WardenDashboard() {
               )}
 
               {/* ── ROOMS TAB ── */}
-              {tab === 'rooms' && (
+              {/* {tab === 'rooms' && (
                 <>
                   <div className="section-header">
                     <div>
@@ -411,7 +414,72 @@ export default function WardenDashboard() {
                     ))}
                   </div>
                 </>
-              )}
+              )} */}
+              {tab === 'rooms' && (
+  <>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div>
+        <div className="section-title">Room Management</div>
+        <div className="section-subtitle">{Object.keys(rooms.occupied || {}).length} occupied of {rooms.totalRooms || 0} rooms</div>
+      </div>
+      <input className="form-input" placeholder="🔍 Search room number..." value={roomSearch}
+        onChange={e => setRoomSearch(e.target.value)} style={{ maxWidth: 220 }} />
+    </div>
+
+    {/* Legend */}
+    <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+      {[['🛏️', 'Occupied', 'rgba(59,130,246,0.2)', 'rgba(59,130,246,0.3)'], ['🪟', 'Empty', 'rgba(16,185,129,0.1)', 'rgba(16,185,129,0.2)']].map(([icon, l, bg, border]) => (
+        <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+          <div style={{ width: 16, height: 16, borderRadius: 4, background: bg, border: `1px solid ${border}` }} />
+          <span style={{ color: 'var(--text3)' }}>{icon} {l}</span>
+        </div>
+      ))}
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 10, marginBottom: 24 }}>
+      {Array.from({ length: rooms.totalRooms || 20 }, (_, i) => {
+        const roomNum = String(i + 1).padStart(3, '0');
+        if (roomSearch && !roomNum.includes(roomSearch)) return null;
+        const occupants = rooms.occupied?.[roomNum] || [];
+        const isOccupied = occupants.length > 0;
+        return (
+          <div key={roomNum}
+            onClick={() => { setSelectedRoom({ number: roomNum, occupants }); setShowRoomDetailModal(true); }}
+            style={{ background: isOccupied ? 'rgba(59,130,246,0.12)' : 'rgba(16,185,129,0.06)', border: `1px solid ${isOccupied ? 'rgba(59,130,246,0.3)' : 'rgba(16,185,129,0.2)'}`, borderRadius: 12, padding: '12px 8px', textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s', position: 'relative' }}
+            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.3)'; }}
+            onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
+            <div style={{ fontSize: 22, marginBottom: 4 }}>{isOccupied ? '🛏️' : '🪟'}</div>
+            <div style={{ fontFamily: 'Space Grotesk', fontWeight: 900, fontSize: 15 }}>{roomNum}</div>
+            <div style={{ fontSize: 10, color: isOccupied ? '#60a5fa' : '#34d399', marginTop: 2, fontWeight: 600 }}>
+              {isOccupied ? `${occupants.length} resident${occupants.length > 1 ? 's' : ''}` : 'Empty'}
+            </div>
+            {isOccupied && (
+              <div style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: '50%', background: 'var(--blue)' }} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+
+    {/* Unassigned residents */}
+    {students.filter(s => !s.roomNumber).length > 0 && (
+      <div className="card">
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: 'var(--yellow)' }}>⚠️ Residents Without Room Assignment</div>
+        {students.filter(s => !s.roomNumber).map(app => (
+          <div key={app._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{app.student?.name}</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>Preference: {app.roomPreference}</div>
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={() => { setRoomForm({ applicationId: app._id, roomNumber: '' }); setShowRoomModal(true); }}>
+              Assign Room
+            </button>
+          </div>
+        ))}
+      </div>
+    )}
+  </>
+)}
 
               {/* ── GATE PASSES TAB ── */}
               {tab === 'gatepasses' && (
@@ -801,7 +869,93 @@ export default function WardenDashboard() {
             </div>
           </div>
         </div>
+
+        
       )}
+
+      {/* ── ROOM DETAIL MODAL ── */}
+{showRoomDetailModal && selectedRoom && (
+  <div className="modal-overlay" onClick={() => setShowRoomDetailModal(false)}>
+    <div className="modal" style={{ maxWidth: 500 }} onClick={e => e.stopPropagation()}>
+      <div className="modal-header">
+        <div className="modal-title">🏠 Room {selectedRoom.number}</div>
+        <button className="modal-close" onClick={() => setShowRoomDetailModal(false)}>✕</button>
+      </div>
+
+      {selectedRoom.occupants.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '32px 0' }}>
+          <div style={{ fontSize: 40, marginBottom: 12 }}>🪟</div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>Room is Empty</div>
+          <p style={{ color: 'var(--text3)', fontSize: 13 }}>No students are assigned to this room</p>
+        </div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, padding: '10px 14px', background: 'var(--glass)', borderRadius: 10 }}>
+            <span style={{ fontSize: 13, color: 'var(--text3)' }}>Occupants</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{selectedRoom.occupants.length}</span>
+          </div>
+
+          {selectedRoom.occupants.map((occ, i) => (
+            <div key={i} style={{ background: 'var(--glass)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px', marginBottom: 10 }}>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                <div style={{ width: 52, height: 52, borderRadius: 14, background: 'var(--grad)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#fff', fontSize: 20, overflow: 'hidden', flexShrink: 0 }}>
+                  {occ.student?.avatar ? <img src={occ.student.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : occ.student?.name?.charAt(0)}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 800, fontSize: 16 }}>{occ.student?.name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 3 }}>
+                    {occ.student?.rollNumber} · Y{occ.student?.year}{occ.student?.section}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                    {occ.student?.email && (
+                      <a href={`mailto:${occ.student.email}`} style={{ fontSize: 12, color: 'var(--blue)', textDecoration: 'none' }}>
+                        ✉️ {occ.student.email}
+                      </a>
+                    )}
+                    {occ.student?.phone && (
+                      <a href={`tel:${occ.student.phone}`} style={{ fontSize: 12, color: 'var(--green)', textDecoration: 'none' }}>
+                        📞 {occ.student.phone}
+                      </a>
+                    )}
+                  </div>
+                  {occ.student?.department && (
+                    <div style={{ marginTop: 6 }}>
+                      <span className="badge badge-purple">{occ.student.department}</span>
+                    </div>
+                  )}
+                  {occ.approvedDate && (
+                    <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
+                      Moved in: {new Date(occ.approvedDate).toLocaleDateString()}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
+      <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+        <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowRoomDetailModal(false)}>Close</button>
+        <button className="btn btn-primary btn-sm" onClick={() => {
+          setShowRoomDetailModal(false);
+          // Find the application for reassignment
+          const firstOcc = selectedRoom.occupants[0];
+          if (firstOcc) { setRoomForm({ applicationId: firstOcc.appId, roomNumber: selectedRoom.number }); setShowRoomModal(true); }
+        }}>
+          ✏️ Edit Assignment
+        </button>
+      </div>
     </div>
+  </div>
+)}
+    </div>
+    
+
+    
   );
+
+
+
 }
+
